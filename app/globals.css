@@ -2012,3 +2012,8 @@ button, input { font-family: inherit; font-variant-numeric: inherit; }
 .portfolio-summary.portfolio-hero .summary-change-amount .summary-change-percent.up { color: var(--up); }
 .portfolio-summary.portfolio-hero .summary-change-amount .summary-change-percent.down { color: var(--down); }
 .portfolio-summary.portfolio-hero .summary-change-amount .summary-change-percent.flat { color: var(--mut); }
+
+/* Slightly larger, more legible ticker labels in all circular stock badges. */
+.stock-logo.stock-identity { font-size: 12px; }
+.stock-card .stock-card-head .stock-logo.stock-identity { font-size: 12px; }
+.activity-stock .stock-logo.stock-identity { font-size: 8px; }
