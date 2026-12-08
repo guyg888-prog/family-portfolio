@@ -2017,3 +2017,17 @@ button, input { font-family: inherit; font-variant-numeric: inherit; }
 .stock-logo.stock-identity { font-size: 12px; }
 .stock-card .stock-card-head .stock-logo.stock-identity { font-size: 12px; }
 .activity-stock .stock-logo.stock-identity { font-size: 8px; }
+
+/* Stock-card performance percentages: color the actual large percent labels. */
+.stock-card .stock-performance strong.up .stock-performance-main .stock-pct,
+.stock-card .stock-performance .stock-performance-main .stock-pct.up {
+  color: var(--up) !important;
+}
+.stock-card .stock-performance strong.down .stock-performance-main .stock-pct,
+.stock-card .stock-performance .stock-performance-main .stock-pct.down {
+  color: var(--down) !important;
+}
+.stock-card .stock-performance strong.flat .stock-performance-main .stock-pct,
+.stock-card .stock-performance .stock-performance-main .stock-pct.flat {
+  color: var(--mut) !important;
+}
