@@ -1986,3 +1986,24 @@ button, input { font-family: inherit; font-variant-numeric: inherit; }
   color: #fff;
   border-color: rgba(255,255,255,.2);
 }
+
+/* Livelier ticker palette: retain compact, round, non-stretching badges. */
+.stock-card .stock-card-head .stock-logo.stock-identity {
+  flex: 0 0 42px;
+  width: 42px;
+  min-width: 42px;
+  max-width: 42px;
+  height: 42px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.stock-logo.stock-identity {
+  filter: saturate(1.12);
+}
+.activity-stock .stock-logo.stock-identity {
+  flex: 0 0 25px;
+  width: 25px;
+  min-width: 25px;
+  max-width: 25px;
+  height: 25px;
+}
