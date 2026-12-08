@@ -2007,3 +2007,8 @@ button, input { font-family: inherit; font-variant-numeric: inherit; }
   max-width: 25px;
   height: 25px;
 }
+
+/* Account change: apply gain/loss color to the large percent as well as the amount. */
+.portfolio-summary.portfolio-hero .summary-change-amount .summary-change-percent.up { color: var(--up); }
+.portfolio-summary.portfolio-hero .summary-change-amount .summary-change-percent.down { color: var(--down); }
+.portfolio-summary.portfolio-hero .summary-change-amount .summary-change-percent.flat { color: var(--mut); }
