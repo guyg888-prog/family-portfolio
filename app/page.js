@@ -34,6 +34,7 @@ import {
   ChartNoAxesCombined,
   Sun,
   Moon,
+  Search,
 } from "lucide-react";
 
 /* ------------------------------------------------------------------ */
@@ -887,6 +888,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState(null);
   const [draft, setDraft] = useState({ ticker: "", qty: "", cost: "" });
+  const [stockSearch, setStockSearch] = useState("");
   const [openCall, setOpenCall] = useState(null);
   const [confirmDel, setConfirmDel] = useState(null);
   const [adjust, setAdjust] = useState(null);
@@ -1241,6 +1243,9 @@ export default function Dashboard() {
   const isOverview = tab === "overview";
   const bk = isOverview ? grand : byOwner[tab] || grand;
   const editableOwners = visible.filter((o) => canEdit(o.id));
+  const portfolioHoldings = byOwner[tab]?.rows || [];
+  const normalizedStockSearch = stockSearch.trim().toLocaleLowerCase();
+  const filteredHoldings = portfolioHoldings.filter(row => row.ticker.toLocaleLowerCase().includes(normalizedStockSearch));
   const chartKeys = isOverview ? visible.map((o) => o.id) : [tab];
 
   const ownerSlices = visible
@@ -1344,8 +1349,15 @@ export default function Dashboard() {
 
         {!isOverview && (
           <section className="card investments-section">
-            <h2 className="ctitle investments-heading">ההשקעות שלי</h2>
-            {(byOwner[tab]?.rows || []).length === 0 ? (
+            <div className="investments-toolbar">
+              <h2 className="ctitle investments-heading">ההשקעות שלי</h2>
+              {portfolioHoldings.length > 0 && <div className="holdings-search">
+                <Search size={17} aria-hidden="true" />
+                <input type="search" value={stockSearch} onChange={e => setStockSearch(e.target.value)} placeholder="חיפוש מניה בתיק..." aria-label="חיפוש מניה בתיק לפי סימול" autoComplete="off" dir="auto" />
+                {stockSearch && <button type="button" onClick={() => setStockSearch("")} aria-label="ניקוי חיפוש"><X size={16} /></button>}
+              </div>}
+            </div>
+            {portfolioHoldings.length === 0 ? (
               <div className="empty">
                 <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 6 }}>התיק ריק</div>
                 <div className="hint">
@@ -1355,7 +1367,7 @@ export default function Dashboard() {
                 </div>
               </div>
             ) : (
-              <div className="stock-grid">{byOwner[tab].rows.map((r) => (
+              filteredHoldings.length === 0 ? <div className="holdings-no-results"><Search size={23} aria-hidden="true" /><strong>לא נמצאו מניות שמתאימות לחיפוש</strong><button className="btn sm" type="button" onClick={() => setStockSearch("")}>ניקוי חיפוש</button></div> : <div className="stock-grid">{filteredHoldings.map((r) => (
                 <PositionCard
                   key={r.id}
                   r={r}
