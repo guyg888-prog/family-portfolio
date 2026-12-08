@@ -1950,3 +1950,39 @@ button, input { font-family: inherit; font-variant-numeric: inherit; }
   .stock-card .stock-performance .stock-performance-main .stock-pct { font-size: clamp(21px, 6vw, 27px); }
   .stock-card .stock-performance strong > .stock-money { font-size: 13px; }
 }
+
+/* Stock ticker identity: consistent, branded-looking initials rather than remote logos. */
+.stock-logo.stock-identity {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.16);
+  padding: 3px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.045em;
+  text-align: center;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.13);
+}
+.stock-identity-text {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  font-size: inherit;
+  letter-spacing: inherit;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: inherit;
+}
+.activity-stock .stock-logo.stock-identity {
+  font-size: 7px;
+  padding: 1px;
+}
+:root[data-theme="dark"] .stock-logo.stock-identity {
+  color: #fff;
+  border-color: rgba(255,255,255,.2);
+}
