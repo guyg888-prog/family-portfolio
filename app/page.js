@@ -640,7 +640,7 @@ function PositionEditor({ row, onBuy, onSell, onFix, onCancel }) {
 }
 
 const STOCK_RANGES = [["1D","יום"],["1W","שבוע"],["1M","חודש"],["3M","3 חודשים"],["1Y","שנה"],["5Y","5 שנים"]];
-const STOCK_IDENTITY_COLORS = ["#55748E", "#47846A", "#8D7198", "#B18453", "#A65B62", "#527B86", "#7777A4", "#807D55"];
+const STOCK_IDENTITY_COLORS = ["#FF6B6B", "#1BBFA5", "#8B5CF6", "#F59E0B", "#EC4899", "#0EA5E9", "#6366F1", "#84B836"];
 function StockLogo({ticker}) {
  const symbol = String(ticker || "").trim().toUpperCase();
  const hash = [...symbol].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 7);
