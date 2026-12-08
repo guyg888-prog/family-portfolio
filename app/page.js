@@ -183,9 +183,10 @@ function Modal({ title, onClose, children }) {
   return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="modal-panel" role="dialog" aria-modal="true" aria-label={title}><header className="modal-heading"><h2>{title}</h2><button className="icb" onClick={onClose} aria-label="סגירה"><X size={19}/></button></header>{children}</section></div>;
 }
 
-function Donut({ slices, centerValue, centerLabel, expanded = false }) {
+function Donut({ slices, centerValue, centerLabel, expanded = false, onSelect }) {
   const total = slices.reduce((s, x) => s + x.value, 0);
   const [active, setActive] = useState(null);
+  const LegendRow = onSelect ? "button" : "div";
   if (!total)
     return <div className="hint">אין עדיין אחזקות להצגה.</div>;
   return (
@@ -222,12 +223,12 @@ function Donut({ slices, centerValue, centerLabel, expanded = false }) {
       </div>
       <div className="legend">
         {slices.map((s, i) => (
-          <div className={"lrow" + (active === i ? " lrow-active" : active !== null ? " lrow-muted" : "")} key={i} onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)}>
+          <LegendRow type={onSelect ? "button" : undefined} className={"lrow" + (onSelect ? " lrow-link" : "") + (active === i ? " lrow-active" : active !== null ? " lrow-muted" : "")} key={s.id || i} onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)} onClick={onSelect ? () => onSelect(s) : undefined} aria-label={onSelect ? `מעבר למניה ${s.name}` : undefined} title={onSelect ? `מעבר למניה ${s.name}` : undefined}>
             <i className="dot" style={{ background: s.color }} />
             <span className="nm">{s.name}</span>
             {expanded && <span className="legend-value" dir="ltr">{usd(s.value, 0)}</span>}
             <span className="vl" dir="ltr">{((s.value / total) * 100).toFixed(1)}%</span>
-          </div>
+          </LegendRow>
         ))}
       </div>
     </div>
@@ -712,7 +713,7 @@ function PositionCard(props) {
   const weight = portfolioTotal > 0 ? ((r.value ?? r.basis) / portfolioTotal) * 100 : 0;
   const dayMoney = r.dayAbs;
   return (
-    <article className="stock-card">
+    <article id={`holding-${r.owner}-${r.id}`} className={"stock-card" + (props.highlighted ? " stock-card-target" : "")}>
       <div className="stock-card-head">
         <StockLogo ticker={r.ticker} />
         <div className="stock-identity">
@@ -729,13 +730,19 @@ function PositionCard(props) {
         <div>
           <span className="stock-change-label">שינוי יומי</span>
           <strong className={tone(dayMoney)} dir="rtl">
-            {dayMoney === null ? "—" : <><span className={`performance-badge ${r.day > 0 ? "positive" : r.day < 0 ? "negative" : "neutral"}`} aria-hidden="true">{r.day > 0 ? <TrendingUp size={12} /> : r.day < 0 ? <TrendingDown size={12} /> : <Activity size={12} />}</span><span className="stock-money">{dayMoney > 0 ? "+" : ""}{usd(dayMoney)}</span><span className="stock-pct">{pct(r.day)}</span></>}
+            {dayMoney === null ? "—" : <>
+              <span className="stock-performance-main"><span className={`performance-badge ${r.day > 0 ? "positive" : r.day < 0 ? "negative" : "neutral"}`} aria-hidden="true">{r.day > 0 ? <TrendingUp size={12} /> : r.day < 0 ? <TrendingDown size={12} /> : <Activity size={12} />}</span><span className="stock-pct" dir="ltr">{pct(r.day)}</span></span>
+              <span className="stock-money" dir="ltr">{dayMoney > 0 ? "+" : ""}{usd(dayMoney)}</span>
+            </>}
           </strong>
         </div>
         <div>
           <span className="stock-change-label">שינוי ממועד הקנייה</span>
           <strong className={tone(r.pl)} dir="rtl">
-            {r.pl === null ? "—" : <><span className={`performance-badge ${r.plPct > 0 ? "positive" : r.plPct < 0 ? "negative" : "neutral"}`} aria-hidden="true">{r.plPct > 0 ? <TrendingUp size={12} /> : r.plPct < 0 ? <TrendingDown size={12} /> : <Activity size={12} />}</span><span className="stock-money">{r.pl > 0 ? "+" : ""}{usd(r.pl)}</span><span className="stock-pct">{pct(r.plPct)}</span></>}
+            {r.pl === null ? "—" : <>
+              <span className="stock-performance-main"><span className={`performance-badge ${r.plPct > 0 ? "positive" : r.plPct < 0 ? "negative" : "neutral"}`} aria-hidden="true">{r.plPct > 0 ? <TrendingUp size={12} /> : r.plPct < 0 ? <TrendingDown size={12} /> : <Activity size={12} />}</span><span className="stock-pct" dir="ltr">{pct(r.plPct)}</span></span>
+              <span className="stock-money" dir="ltr">{r.pl > 0 ? "+" : ""}{usd(r.pl)}</span>
+            </>}
           </strong>
         </div>
       </div>
@@ -889,6 +896,7 @@ export default function Dashboard() {
   const [err, setErr] = useState(null);
   const [draft, setDraft] = useState({ ticker: "", qty: "", cost: "" });
   const [stockSearch, setStockSearch] = useState("");
+  const [focusedHolding, setFocusedHolding] = useState(null);
   const [openCall, setOpenCall] = useState(null);
   const [confirmDel, setConfirmDel] = useState(null);
   const [adjust, setAdjust] = useState(null);
@@ -1230,6 +1238,16 @@ export default function Dashboard() {
     setActivity([]);
   };
 
+  useEffect(() => {
+    if (!focusedHolding || tab !== focusedHolding.owner || stateLoading || quotesReadyKey !== quotesKey) return;
+    const targetId = `holding-${focusedHolding.owner}-${focusedHolding.id}`;
+    const scrollTimer = window.setTimeout(() => {
+      document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 90);
+    const resetTimer = window.setTimeout(() => setFocusedHolding(null), 2800);
+    return () => { window.clearTimeout(scrollTimer); window.clearTimeout(resetTimer); };
+  }, [focusedHolding, tab, stockSearch, stateLoading, quotesReadyKey, quotesKey]);
+
   /* ---- render ---- */
 
   if (!ready) return <DashboardSkeleton overview={me === "mark" && tab === "overview"} />;
@@ -1252,10 +1270,17 @@ export default function Dashboard() {
     .map((o) => ({ name: o.label, value: byOwner[o.id]?.held || 0, color: o.color }))
     .filter((s) => s.value > 0);
 
+  const openHoldingFromChart = (slice) => {
+    if (!slice?.owner || !slice?.id) return;
+    setStockSearch("");
+    setFocusedHolding({ owner: slice.owner, id: slice.id });
+    setTab(slice.owner);
+  };
+
   const holdingSlices = (isOverview ? allRows : byOwner[tab]?.rows || [])
     .slice()
     .sort((a, b) => (b.value ?? b.basis) - (a.value ?? a.basis))
-    .map((r, i) => ({ name: r.ticker, value: r.value ?? r.basis, color: PALETTE[i % PALETTE.length] }));
+    .map((r, i) => ({ name: isOverview ? `${r.ticker} · ${ownerOf(r.owner)?.he || ""}` : r.ticker, ticker: r.ticker, owner: r.owner, id: r.id, value: r.value ?? r.basis, color: PALETTE[i % PALETTE.length] }));
 
   const attention = allRows
     .filter((r) => !r.call || (r.day !== null && Math.abs(r.day) >= 4))
@@ -1316,6 +1341,7 @@ export default function Dashboard() {
             centerValue={String(holdingSlices.length)}
             centerLabel="פוזיציות"
             expanded
+            onSelect={openHoldingFromChart}
           />
         </div>
 
@@ -1371,6 +1397,7 @@ export default function Dashboard() {
                 <PositionCard
                   key={r.id}
                   r={r}
+                  highlighted={focusedHolding?.owner === r.owner && focusedHolding?.id === r.id}
                   portfolioTotal={bk.total}
                   canEdit={canEdit(tab)}
                   canCall={canCall}
