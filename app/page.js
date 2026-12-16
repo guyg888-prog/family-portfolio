@@ -1038,7 +1038,7 @@ export default function Dashboard() {
     const basis = rows.reduce((s, r) => s + r.basis, 0);
     const day = rows.reduce((s, r) => s + (r.dayAbs || 0), 0);
     /* free cash is derived: what went in, less what is tied up in positions.
-       a manual value overrides it and is credited directly on sales. */
+       a manual value overrides it and is adjusted directly on trades. */
     const manual = cashOverride !== "" && cashOverride !== null && cashOverride !== undefined;
     const cash = manual ? toNum(cashOverride) : deposits + realized - basis;
     const total = held + cash;
@@ -1100,6 +1100,17 @@ export default function Dashboard() {
   const changeMoney = (field, owner, v) =>
     persist({ ...data, [field]: { ...data[field], [owner]: String(v).replace(/[^\d.]/g, "") } });
 
+  // Automatic cash already reflects changes in cost basis. Apply trade
+  // amounts directly only when the owner has a manual cash balance.
+  const cashAfterTrade = (owner, amount) => {
+    const cash = { ...data.cash };
+    const override = cash[owner];
+    if (override !== "" && override !== null && override !== undefined) {
+      cash[owner] = String(toNum(override) + amount);
+    }
+    return cash;
+  };
+
   const addPosition = (owner) => {
     const ticker = draft.ticker.trim().toUpperCase();
     const qty = parseFloat(draft.qty);
@@ -1107,6 +1118,7 @@ export default function Dashboard() {
     if (!ticker || !(qty > 0) || !(cost >= 0)) return;
     persist({
       ...data,
+      cash: cashAfterTrade(owner, -(qty * cost)),
       positions: {
         ...data.positions,
         [owner]: [...(data.positions[owner] || []), { id: uid(), ticker, qty, cost, call: null }],
@@ -1117,9 +1129,10 @@ export default function Dashboard() {
   };
 
 
-  const editPosition = (owner, id, fn) =>
+  const editPosition = (owner, id, fn, cash = data.cash) =>
     persist({
       ...data,
+      cash,
       positions: {
         ...data.positions,
         [owner]: data.positions[owner].map((p) => (p.id === id ? fn(p) : p)),
@@ -1129,10 +1142,11 @@ export default function Dashboard() {
   const buyMore = (owner, id, addQty, addPrice) => {
     setAdjust(null);
     setModal(null);
+    if (!(data.positions[owner] || []).some((p) => p.id === id)) return;
     editPosition(owner, id, (p) => {
       const qty = p.qty + addQty;
       return { ...p, qty, cost: (p.qty * p.cost + addQty * addPrice) / qty };
-    });
+    }, cashAfterTrade(owner, -(addQty * addPrice)));
   };
 
   /* Automatic cash already gains the sold cost basis plus realized profit.
@@ -1146,11 +1160,7 @@ export default function Dashboard() {
     const gain = sellQty * (sellPrice - pos.cost);
     const realized = { ...(data.realized || {}) };
     realized[owner] = String(toNum(realized[owner]) + gain);
-    const cash = { ...data.cash };
-    const cashOverride = cash[owner];
-    if (cashOverride !== "" && cashOverride !== null && cashOverride !== undefined) {
-      cash[owner] = String(toNum(cashOverride) + sellQty * sellPrice);
-    }
+    const cash = cashAfterTrade(owner, sellQty * sellPrice);
     const list = data.positions[owner]
       .map((p) => (p.id === id ? { ...p, qty: p.qty - sellQty } : p))
       .filter((p) => p.qty > 0.0000001);
