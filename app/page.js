@@ -1038,7 +1038,7 @@ export default function Dashboard() {
     const basis = rows.reduce((s, r) => s + r.basis, 0);
     const day = rows.reduce((s, r) => s + (r.dayAbs || 0), 0);
     /* free cash is derived: what went in, less what is tied up in positions.
-       a manual value overrides it — needed after a sale returns money. */
+       a manual value overrides it and is credited directly on sales. */
     const manual = cashOverride !== "" && cashOverride !== null && cashOverride !== undefined;
     const cash = manual ? toNum(cashOverride) : deposits + realized - basis;
     const total = held + cash;
@@ -1135,9 +1135,9 @@ export default function Dashboard() {
     });
   };
 
-  /* A sale frees the cost basis of the sold shares automatically, since basis
-     drops. Banking the gross proceeds on top would count that money twice, so
-     only the realized gain is stored. */
+  /* Automatic cash already gains the sold cost basis plus realized profit.
+     A manual cash balance bypasses that calculation, so credit the sale
+     proceeds directly to it instead. */
   const sellSome = (owner, id, sellQty, sellPrice) => {
     setAdjust(null);
     setModal(null);
@@ -1146,10 +1146,15 @@ export default function Dashboard() {
     const gain = sellQty * (sellPrice - pos.cost);
     const realized = { ...(data.realized || {}) };
     realized[owner] = String(toNum(realized[owner]) + gain);
+    const cash = { ...data.cash };
+    const cashOverride = cash[owner];
+    if (cashOverride !== "" && cashOverride !== null && cashOverride !== undefined) {
+      cash[owner] = String(toNum(cashOverride) + sellQty * sellPrice);
+    }
     const list = data.positions[owner]
       .map((p) => (p.id === id ? { ...p, qty: p.qty - sellQty } : p))
       .filter((p) => p.qty > 0.0000001);
-    persist({ ...data, realized, positions: { ...data.positions, [owner]: list } }, sellQty >= pos.qty - 0.0000001 ? { closedSale: { owner, id, price: sellPrice } } : null);
+    persist({ ...data, cash, realized, positions: { ...data.positions, [owner]: list } }, sellQty >= pos.qty - 0.0000001 ? { closedSale: { owner, id, price: sellPrice } } : null);
   };
 
   const fixPosition = (owner, id, qty, cost) => {
