@@ -1228,7 +1228,9 @@ export default function Dashboard() {
   const editableOwners = visible.filter((o) => canEdit(o.id));
   const portfolioHoldings = byOwner[tab]?.rows || [];
   const normalizedStockSearch = stockSearch.trim().toLocaleLowerCase();
-  const filteredHoldings = portfolioHoldings.filter(row => row.ticker.toLocaleLowerCase().includes(normalizedStockSearch));
+  const filteredHoldings = portfolioHoldings
+    .filter(row => row.ticker.toLocaleLowerCase().includes(normalizedStockSearch))
+    .sort((a, b) => (b.value ?? b.basis) - (a.value ?? a.basis));
   const chartKeys = isOverview ? visible.map((o) => o.id) : [tab];
 
   const ownerSlices = visible
